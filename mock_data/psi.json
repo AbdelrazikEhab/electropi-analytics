@@ -1,0 +1,20 @@
+[
+  {
+    "date": "2025-10-20",
+    "page": "/home",
+    "performanceScore": 0.9,
+    "LCP_ms": 2100
+  },
+  {
+    "date": "2025-10-20",
+    "page": "/pricing",
+    "performanceScore": 0.82,
+    "LCP_ms": 2500
+  },
+  {
+    "date": "2025-10-21",
+    "page": "/home",
+    "performanceScore": 0.92,
+    "LCP_ms": 1800
+  }
+]

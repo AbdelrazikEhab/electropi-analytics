@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      - POSTGRES_USER=ep_user
+      - POSTGRES_PASSWORD=ep_pass
+      - POSTGRES_DB=electropi
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ep_user"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    ports:
+      - "15672:15672" # management
+      - "5672:5672"
+
+  api:
+    build:
+      context: ./src/Api
+      dockerfile: Dockerfile
+    environment:
+      - ASPNETCORE_URLS=http://+:5000
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=electropi;Username=ep_user;Password=ep_pass
+      - RabbitMq__Host=rabbitmq
+      - Jwt__Key=VerySecretElectroPiKey_ChangeMe
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+    ports:
+      - "5000:5000"
+
+  consumer:
+    build:
+      context: ./src/Consumer
+      dockerfile: Dockerfile
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=postgres;Database=electropi;Username=ep_user;Password=ep_pass
+      - RabbitMq__Host=rabbitmq
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+
+  producer:
+    build:
+      context: ./src/Producer
+      dockerfile: Dockerfile
+    environment:
+      - RabbitMq__Host=rabbitmq
+    depends_on:
+      rabbitmq:
+        condition: service_started
+    # run once to seed messages
+    restart: "no"
+
+volumes:
+  pgdata:
